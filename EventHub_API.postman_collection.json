@@ -1,0 +1,266 @@
+{
+	"info": {
+		"_postman_id": "e8f9a2b1-1234-4567-89ab-cdef01234567",
+		"name": "EventHub API - Event Registration System",
+		"description": "Production-grade DRF Postman Collection with JWT authentication, event lifecycle CRUD, QR ticket generation, capacity rules, and registration cancellation.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://127.0.0.1:8000/api/v1",
+			"type": "string"
+		},
+		{
+			"key": "accessToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refreshToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "eventId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "registrationId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Authentication & Users",
+			"item": [
+				{
+					"name": "Register User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"organizer_demo\",\n  \"email\": \"demo_org@eventhub.com\",\n  \"password\": \"Password123!\",\n  \"confirm_password\": \"Password123!\",\n  \"role\": \"ORGANIZER\",\n  \"first_name\": \"Demo\",\n  \"last_name\": \"Organizer\",\n  \"bio\": \"Event Specialist\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/register/",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "register", ""]
+						}
+					}
+				},
+				{
+					"name": "Login (Obtain JWT)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.access) {",
+									"    pm.collectionVariables.set('accessToken', jsonData.access);",
+									"    pm.collectionVariables.set('refreshToken', jsonData.refresh);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"organizer_alex\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login/",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "login", ""]
+						}
+					}
+				},
+				{
+					"name": "Refresh Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh\": \"{{refreshToken}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/token/refresh/",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "token", "refresh", ""]
+						}
+					}
+				},
+				{
+					"name": "Get User Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{accessToken}}" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/profile/",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "profile", ""]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Categories & Events",
+			"item": [
+				{
+					"name": "List Categories",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/categories/",
+							"host": ["{{baseUrl}}"],
+							"path": ["categories", ""]
+						}
+					}
+				},
+				{
+					"name": "List Events (Filtered & Paginated)",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/events/?search=Simple+Data&is_virtual=true",
+							"host": ["{{baseUrl}}"],
+							"path": ["events", ""],
+							"query": [
+								{ "key": "search", "value": "Simple Data" },
+								{ "key": "is_virtual", "value": "true" }
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Event (Organizer)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{accessToken}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Cloud Native & Kubernetes Conference 2026\",\n  \"description\": \"Comprehensive deep dive into Microservices, Service Mesh, and Serverless deployment.\",\n  \"location\": \"Convention Center, Hall B, Austin TX\",\n  \"is_virtual\": false,\n  \"start_time\": \"2026-10-15T09:00:00Z\",\n  \"end_time\": \"2026-10-15T17:00:00Z\",\n  \"capacity\": 150,\n  \"status\": \"PUBLISHED\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/events/",
+							"host": ["{{baseUrl}}"],
+							"path": ["events", ""]
+						}
+					}
+				},
+				{
+					"name": "Get Event Details",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/events/{{eventId}}/",
+							"host": ["{{baseUrl}}"],
+							"path": ["events", "{{eventId}}", ""]
+						}
+					}
+				},
+				{
+					"name": "View Event Attendees (Organizer Only)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{accessToken}}" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/events/{{eventId}}/attendees/",
+							"host": ["{{baseUrl}}"],
+							"path": ["events", "{{eventId}}", "attendees", ""]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Registrations & Tickets",
+			"item": [
+				{
+					"name": "Register for Event",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{accessToken}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"notes\": \"Interested in networking sessions.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/events/{{eventId}}/register/",
+							"host": ["{{baseUrl}}"],
+							"path": ["events", "{{eventId}}", "register", ""]
+						}
+					}
+				},
+				{
+					"name": "View My Registrations",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{accessToken}}" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/registrations/my/",
+							"host": ["{{baseUrl}}"],
+							"path": ["registrations", "my", ""]
+						}
+					}
+				},
+				{
+					"name": "Get Ticket QR Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{accessToken}}" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/registrations/{{registrationId}}/ticket/",
+							"host": ["{{baseUrl}}"],
+							"path": ["registrations", "{{registrationId}}", "ticket", ""]
+						}
+					}
+				},
+				{
+					"name": "Cancel Registration",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{accessToken}}" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/registrations/{{registrationId}}/cancel/",
+							"host": ["{{baseUrl}}"],
+							"path": ["registrations", "{{registrationId}}", "cancel", ""]
+						}
+					}
+				}
+			]
+		}
+	]
+}
